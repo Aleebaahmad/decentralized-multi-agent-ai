@@ -1,0 +1,25 @@
+# Python environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated large simulation datasets (reproducible via dataset/generate_dataset.py)
+data/raw/
+data/processed/
+*.parquet
+*.jsonl
+
+# Keep small metadata manifests and results summaries
+!data/metadata/*.json
+
+# IDE / OS / local tools
+.vscode/
+.idea/
+.qodo/
+.DS_Store
+Thumbs.db

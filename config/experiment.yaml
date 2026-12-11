@@ -1,0 +1,34 @@
+# Experimental and dataset generation configuration
+experiment:
+  pilot:
+    num_episodes: 48
+    seed_start: 100
+    strategies: ["no_comm", "continuous", "periodic", "selective"]
+    observation_modes: ["full_clean", "partial_radius", "noisy_obs"]
+    scenario_types: ["standard_uniform", "clustered_agents"]
+
+  dataset_full:
+    # 434 seeds x 4 strategies x 3 obs modes (or 325 x 4 x 4 = 5200 episodes)
+    target_episodes: 5200
+    strategies: ["no_comm", "continuous", "periodic", "selective"]
+    observation_modes: ["full_clean", "partial_radius", "noisy_obs", "partial_and_noisy"]
+    scenario_types: ["standard_uniform", "clustered_agents", "clustered_landmarks", "symmetric_conflict"]
+    # Strict seed-level splits (zero episode/timestep leakage)
+    splits:
+      calibration:
+        seed_start: 1000
+        count: 65
+      validation:
+        seed_start: 2000
+        count: 65
+      test:
+        seed_start: 3000
+        count: 195
+
+  comparison:
+    # Matched test-split seeds across all 4 strategies
+    seed_start: 3000
+    seeds_per_observation_mode: 50
+    observation_modes: ["full_clean", "partial_radius", "noisy_obs"]
+    scenario_type: "standard_uniform"
+    confidence_level: 0.95

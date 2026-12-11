@@ -1,0 +1,50 @@
+# MPE2 Simple Spread environment configuration
+environment:
+  env_name: "simple_spread_v4"
+  num_agents: 3
+  num_landmarks: 3
+  max_cycles: 100
+  local_ratio: 0.5
+  continuous_actions: false
+  dynamic_rescaling: true
+  benchmark_data: true
+  terminate_on_success: true
+  render_mode: null
+
+# Observation and uncertainty conditions (without altering MPE2 physics)
+observation_modes:
+  full_clean:
+    description: "Full MPE2 observability with zero sensor noise."
+    radius: null
+    num_agent_neighbors: null
+    num_landmark_neighbors: null
+    knn_mode: "compact"
+    obs_noise_std: 0.0
+  partial_radius:
+    description: "MPE2 native limited sensing radius (1.1 units) with masked slots."
+    radius: 1.1
+    num_agent_neighbors: 2
+    num_landmark_neighbors: 3
+    knn_mode: "masked"
+    obs_noise_std: 0.0
+  noisy_obs:
+    description: "Full MPE2 observability with agent-local Gaussian sensor noise (std=0.12)."
+    radius: null
+    num_agent_neighbors: null
+    num_landmark_neighbors: null
+    knn_mode: "compact"
+    obs_noise_std: 0.12
+  partial_and_noisy:
+    description: "Limited sensing radius (1.25 units) combined with local sensor noise (std=0.08)."
+    radius: 1.25
+    num_agent_neighbors: 2
+    num_landmark_neighbors: 3
+    knn_mode: "masked"
+    obs_noise_std: 0.08
+
+# Initial spatial scenario configurations (recorded in episode metadata)
+scenario_types:
+  - "standard_uniform"
+  - "clustered_agents"
+  - "clustered_landmarks"
+  - "symmetric_conflict"

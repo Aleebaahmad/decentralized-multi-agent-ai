@@ -1,0 +1,12 @@
+mpe2==1.2.0
+pettingzoo==1.27.0
+gymnasium==1.4.0
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+pyarrow==26.0.1
+pyyaml==6.0.4
+matplotlib==3.11.2
+pillow==13.0.0
+pygame-ce==2.5.8
+pytest==9.2.0

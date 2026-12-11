@@ -1,0 +1,24 @@
+{
+  "mode": "pilot",
+  "output_dir": "C:\\Users\\User 11\\AppData\\Local\\Temp\\pytest-of-User 11\\pytest-4\\test_dataset_reproducibility_a0\\run2",
+  "num_episodes": 8,
+  "num_observation_rows": 444,
+  "num_decision_rows": 444,
+  "num_communication_events": 213,
+  "strategies": [
+    "no_comm",
+    "continuous",
+    "periodic",
+    "selective"
+  ],
+  "observation_modes": [
+    "full_clean",
+    "partial_radius",
+    "noisy_obs"
+  ],
+  "scenario_types": [
+    "standard_uniform",
+    "clustered_agents"
+  ],
+  "generation_seconds": 1.07
+}

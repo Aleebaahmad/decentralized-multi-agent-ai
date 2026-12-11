@@ -1,0 +1,27 @@
+{
+  "mode": "full",
+  "output_dir": "data\\processed\\full_dataset",
+  "num_episodes": 5200,
+  "num_observation_rows": 525663,
+  "num_decision_rows": 525663,
+  "num_communication_events": 247237,
+  "strategies": [
+    "no_comm",
+    "continuous",
+    "periodic",
+    "selective"
+  ],
+  "observation_modes": [
+    "full_clean",
+    "partial_radius",
+    "noisy_obs",
+    "partial_and_noisy"
+  ],
+  "scenario_types": [
+    "standard_uniform",
+    "clustered_agents",
+    "clustered_landmarks",
+    "symmetric_conflict"
+  ],
+  "generation_seconds": 318.71
+}

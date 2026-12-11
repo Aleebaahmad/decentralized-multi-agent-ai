@@ -1,0 +1,28 @@
+# Communication layer and strategy configuration
+communication:
+  strategies:
+    - "no_comm"
+    - "continuous"
+    - "periodic"
+    - "selective"
+
+  # Strategy 3: Periodic Communication
+  periodic_interval: 5
+
+  # Channel and cost parameters
+  max_messages_per_agent_per_step: 2
+  delivery_probability: 1.0
+  base_message_cost: 0.05
+  per_byte_cost: 0.0005
+  belief_ttl_steps: 8
+
+  # Strategy 4: Selective / Uncertainty-Aware Communication triggers
+  selective:
+    uncertainty_threshold: 0.52
+    confidence_threshold: 0.42
+    collision_risk_distance: 0.45
+    conflict_distance_margin: 0.25
+    observation_change_threshold: 0.35
+    min_known_landmarks: 3
+    cooldown_steps: 4
+    target_change_triggers_share: true
