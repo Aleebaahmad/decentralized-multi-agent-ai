@@ -1,0 +1,28 @@
+{
+  "total_episodes": 600,
+  "seeds_per_observation_mode": 50,
+  "seed_range": [
+    3000,
+    3049
+  ],
+  "strategies": [
+    "no_comm",
+    "continuous",
+    "periodic",
+    "selective"
+  ],
+  "observation_modes": [
+    "full_clean",
+    "partial_radius",
+    "noisy_obs"
+  ],
+  "scenario_type": "standard_uniform",
+  "output_files": [
+    "results\\matched_experiment_outcomes.csv",
+    "results\\strategy_summary_ci95.csv",
+    "results\\statistical_comparisons.csv",
+    "results\\figures\\strategy_comparison_metrics.png",
+    "results\\figures\\cost_vs_coordination_tradeoff.png",
+    "results\\figures\\selective_message_types.png"
+  ]
+}
