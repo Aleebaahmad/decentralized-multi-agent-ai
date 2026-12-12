@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coordination Observatory | Decentralized AI</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: #101e30;
+      --panel-2: #0c1929;
+      --line: #20344c;
+      --muted: #8ea3bd;
+      --text: #e8f1fb;
+      --cyan: #4de2e8;
+      --blue: #579cff;
+      --purple: #aa85ff;
+      --green: #64e6b0;
+      --amber: #ffca73;
+      --red: #ff718b;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 82% -15%, rgba(80, 129, 210, .16), transparent 44%),
+        radial-gradient(ellipse at 8% 12%, rgba(74, 226, 232, .06), transparent 34%),
+        var(--bg);
+    }
+    button, select, input { font: inherit; }
+    button, select, input {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--text);
+      background: #0a1626;
+      padding: 9px 11px;
+    }
+    button { cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+    button:hover { border-color: var(--cyan); background: #102238; }
+    button:active { transform: translateY(1px); }
+    select:focus, input:focus, button:focus-visible { outline: 2px solid rgba(77, 226, 232, .45); outline-offset: 1px; }
+    .page { width: min(1540px, calc(100% - 44px)); margin: 0 auto; padding: 26px 0 56px; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 22px; }
+    .eyebrow { color: var(--cyan); font-size: 11px; font-weight: 750; letter-spacing: .19em; text-transform: uppercase; }
+    h1 { font-size: clamp(26px, 3vw, 38px); line-height: 1.12; letter-spacing: -.035em; margin: 7px 0 8px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin: 0; }
+    .live-badge { border: 1px solid #264a59; background: rgba(37, 143, 143, .12); color: var(--cyan); border-radius: 99px; padding: 8px 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; background: var(--green); border-radius: 50%; margin-right: 7px; box-shadow: 0 0 12px rgba(100, 230, 176, .7); }
+    .toolbar { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)) auto; gap: 10px; padding: 14px; margin-bottom: 14px; }
+    #filterToolbar { grid-template-columns: repeat(5, minmax(130px, 1fr)) auto auto; }
+    #simulationToolbar { grid-template-columns: repeat(4, minmax(135px, 1fr)) auto; }
+    .control label { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; margin: 0 0 6px 2px; }
+    .control select, .control input { width: 100%; }
+    .btn-primary { border-color: #347b96; color: #b7fcff; background: linear-gradient(135deg, #123746, #142945); font-weight: 700; align-self: end; padding: 10px 15px; }
+    .card { background: linear-gradient(155deg, rgba(17, 32, 50, .98), rgba(11, 24, 39, .98)); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 16px 42px rgba(0, 0, 0, .14); }
+    .pad { padding: 17px; }
+    .stats { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 11px; margin: 14px 0; }
+    .stat { min-height: 95px; padding: 14px 15px; }
+    .stat-label { color: var(--muted); text-transform: uppercase; letter-spacing: .09em; font-size: 10px; }
+    .stat-value { font-size: 25px; font-weight: 720; letter-spacing: -.035em; margin-top: 9px; }
+    .stat-note { color: #6f879f; font-size: 10px; margin-top: 4px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 13px; }
+    h2 { font-size: 15px; letter-spacing: -.01em; margin: 0; }
+    .section-note { color: var(--muted); font-size: 11px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .75fr); gap: 14px; align-items: stretch; }
+    .world-card, .network-card { padding: 17px; min-width: 0; }
+    .world-meta { color: var(--muted); font-size: 11px; }
+    .world-meta strong { color: var(--text); font-weight: 600; }
+    .world { display: block; width: 100%; max-height: 470px; background: #091626; border: 1px solid #1b2d42; border-radius: 12px; }
+    .world .gridline { stroke: #1d3046; stroke-width: 1; }
+    .world .axislabel { fill: #627c98; font-size: 10px; }
+    .world .boundary { fill: rgba(20, 42, 64, .48); stroke: #32506b; stroke-dasharray: 4 5; }
+    .landmark-shape { fill: var(--purple); stroke: #e6d9ff; stroke-width: 1.6; }
+    .agent-label, .landmark-label { fill: #e9f2ff; font-size: 11px; font-weight: 700; paint-order: stroke; stroke: #07111f; stroke-width: 3px; stroke-linejoin: round; }
+    .target-line { stroke: rgba(170, 133, 255, .55); stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .agent-core { stroke: #d7efff; stroke-width: 1.7; }
+    .timeline { display: grid; grid-template-columns: auto auto auto auto minmax(100px, 1fr) auto auto; align-items: center; gap: 9px; margin-top: 12px; }
+    .timeline button { min-width: 37px; padding: 7px 9px; }
+    .timeline select { padding: 7px; font-size: 10px; }
+    input[type=range] { width: 100%; padding: 0; accent-color: var(--cyan); }
+    .time-readout { color: var(--muted); font-size: 11px; min-width: 74px; text-align: right; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 10px; margin-top: 11px; }
+    .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .network { width: 100%; height: auto; display: block; max-height: 235px; }
+    .network-timeline { display: block; width: 100%; height: auto; max-height: 90px; cursor: pointer; margin-top: 5px; }
+    .network-edge { stroke-width: 2.2; stroke-dasharray: 5 5; animation: flow 1s linear infinite; opacity: .94; }
+    @keyframes flow { to { stroke-dashoffset: -20; } }
+    .network-node { fill: #122a40; stroke-width: 2; }
+    .network-label { fill: #e8f1fb; font-size: 11px; font-weight: 700; }
+    .event-list { display: grid; gap: 7px; max-height: 178px; overflow: auto; padding-right: 4px; }
+    .event { background: #0a1726; border: 1px solid #1b2d42; border-radius: 9px; padding: 8px 9px; font-size: 10px; }
+    .event-main { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+    .event-sub { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+    .tag { border-radius: 99px; padding: 3px 7px; font-size: 9px; text-transform: uppercase; letter-spacing: .07em; }
+    .tag-share { color: #7fd8ff; background: rgba(87, 156, 255, .15); }
+    .tag-request { color: var(--amber); background: rgba(255, 202, 115, .14); }
+    .tag-alert { color: #ff9aaf; background: rgba(255, 113, 139, .14); }
+    .agent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 14px; }
+    .agent-card { padding: 14px; min-width: 0; }
+    .agent-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-weight: 750; font-size: 13px; }
+    .agent-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+    .agent-target { margin-left: auto; color: var(--muted); font-size: 9px; font-weight: 600; }
+    .agent-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .mini-kpi { background: rgba(6, 15, 26, .55); border: 1px solid rgba(35, 54, 75, .74); border-radius: 8px; padding: 7px 8px; min-width: 0; }
+    .mini-kpi span { display: block; color: var(--muted); font-size: 9px; }
+    .mini-kpi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; font-size: 11px; }
+    .agent-reason { color: #a7bdd3; font-size: 10px; margin: 10px 0 0; min-height: 26px; }
+    .belief-note { color: #7892ad; font-size: 9px; line-height: 1.5; margin-top: 8px; }
+    .action-probs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 9px; }
+    .prob-item { min-width: 0; color: var(--muted); font-size: 8px; text-align: center; }
+    .prob-track { height: 4px; background: #071321; border-radius: 99px; overflow: hidden; margin: 5px 0 3px; }
+    .prob-fill { height: 100%; background: linear-gradient(90deg, #3378cf, var(--cyan)); border-radius: inherit; }
+    .prob-item b { display: block; color: #cbd9e8; font-size: 8px; font-weight: 600; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 14px; margin-top: 14px; }
+    .comparison, .uncertainty-card, .dataset-card { padding: 17px; min-width: 0; }
+    .chart-tools { display: flex; align-items: center; gap: 8px; }
+    .chart-tools select { padding: 6px 8px; font-size: 10px; }
+    .bars { display: grid; gap: 11px; margin-top: 16px; }
+    .bar-row { display: grid; grid-template-columns: 90px minmax(60px, 1fr) 85px; gap: 9px; align-items: center; font-size: 10px; }
+    .bar-name { color: #cbd9e8; }
+    .bar-track { height: 10px; background: #071321; border: 1px solid #20344c; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3777cf, var(--cyan)); transition: width .45s ease; }
+    .bar-value { color: #cfdeed; text-align: right; font-variant-numeric: tabular-nums; }
+    .chart-empty { color: var(--muted); font-size: 11px; padding: 28px 4px; text-align: center; }
+    .comparison-foot { color: var(--muted); border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; font-size: 10px; line-height: 1.6; }
+    .uncertainty-chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+    .rule-list { display: grid; gap: 8px; margin-top: 10px; }
+    .rule { display: flex; gap: 9px; color: #aabdd1; font-size: 10px; line-height: 1.45; }
+    .rule-mark { color: var(--cyan); font-weight: 900; }
+    .rule b { color: #e0ebf7; }
+    .dataset-grid { display: grid; grid-template-columns: repeat(5, minmax(100px, 1fr)); gap: 9px; }
+    .dataset-item { background: rgba(6, 15, 26, .55); border: 1px solid rgba(35, 54, 75, .74); border-radius: 9px; padding: 11px; }
+    .dataset-item span { display: block; color: var(--muted); font-size: 9px; }
+    .dataset-item b { display: block; font-size: 16px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .dataset-foot { color: var(--muted); font-size: 10px; line-height: 1.55; margin: 12px 0 0; }
+    .caveat { border: 1px solid rgba(255, 202, 115, .34); background: rgba(255, 202, 115, .07); color: #e4c995; border-radius: 9px; padding: 10px 12px; margin-top: 11px; font-size: 10px; line-height: 1.55; }
+    .event-inspector, .record-browser, .sweep-results { margin-top: 14px; padding: 17px; }
+    .inspector-grid, .browser-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(280px, 1.1fr); gap: 12px; }
+    .step-events { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
+    .step-event { width: 100%; text-align: left; background: #0a1726; font-size: 10px; line-height: 1.45; }
+    .step-event[aria-pressed="true"] { border-color: var(--cyan); }
+    .detail-box { background: #081421; border: 1px solid var(--line); border-radius: 9px; min-height: 130px; max-height: 320px; overflow: auto; padding: 12px; color: #b7c9dc; white-space: pre-wrap; overflow-wrap: anywhere; font: 10px/1.55 ui-monospace, Consolas, monospace; }
+    .record-controls { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+    .record-table-wrap { overflow: auto; max-height: 430px; border: 1px solid var(--line); border-radius: 9px; }
+    .record-table { border-collapse: collapse; width: 100%; font-size: 10px; }
+    .record-table th, .record-table td { border-bottom: 1px solid #1b2d42; padding: 8px; text-align: left; vertical-align: top; min-width: 100px; max-width: 260px; overflow-wrap: anywhere; }
+    .record-table th { position: sticky; top: 0; background: #122238; color: #b9cee2; }
+    .schema-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 300px; overflow: auto; }
+    .schema-item { border: 1px solid #1b2d42; border-radius: 7px; padding: 7px; font-size: 9px; color: var(--muted); overflow-wrap: anywhere; }
+    .schema-item b { color: #d7e6f5; }
+    .browser-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; margin-top: 9px; }
+    .sweep-results { display: none; }
+    .sweep-results.visible { display: block; }
+    .sweep-grid { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 8px; }
+    .sweep-card { border: 1px solid var(--line); border-radius: 9px; padding: 11px; background: #0a1726; font-size: 10px; }
+    .sweep-card h3 { margin: 0 0 7px; color: var(--cyan); font-size: 11px; }
+    .sweep-card p { margin: 4px 0; color: var(--muted); }
+    .status { color: var(--muted); font-size: 11px; min-height: 16px; margin-left: 2px; }
+    .status.error { color: var(--red); }
+    .status.good { color: var(--green); }
+    .subsection { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; margin: 18px 0 8px; }
+    .breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; }
+    .breakdown .bars { margin-top: 10px; }
+    .breakdown .bar-row { grid-template-columns: minmax(70px, 1fr) minmax(60px, 1.3fr) 68px; }
+    @media (max-width: 1100px) {
+      .toolbar { grid-template-columns: repeat(3, minmax(130px, 1fr)); }
+      #filterToolbar { grid-template-columns: repeat(3, minmax(130px, 1fr)); }
+      #simulationToolbar { grid-template-columns: repeat(3, minmax(130px, 1fr)); }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .workspace, .lower-grid { grid-template-columns: 1fr; }
+      .network-card { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .network-card .section-head { grid-column: 1 / -1; margin-bottom: 0; }
+    }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 24px, 1540px); padding-top: 17px; }
+      .topbar { align-items: flex-start; }
+      .live-badge { font-size: 0; padding: 9px; }
+      .live-dot { margin: 0; }
+      .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #filterToolbar, #simulationToolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar .btn-primary { grid-column: 1 / -1; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .agent-grid { grid-template-columns: 1fr; }
+      .network-card { display: block; }
+      .network-card .section-head { margin-bottom: 13px; }
+      .timeline { grid-template-columns: auto auto auto 1fr; }
+      .time-readout { grid-column: 4; }
+      .inspector-grid, .browser-grid { grid-template-columns: 1fr; }
+      .record-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sweep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .breakdown { grid-template-columns: 1fr; }
+      .dataset-grid { grid-template-columns: repeat(2, 1fr); }
+      .bar-row { grid-template-columns: 76px minmax(40px, 1fr) 72px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Decentralized AI · Research telemetry</div>
+        <h1>Coordination Observatory</h1>
+        <p class="subtitle">When should agents communicate for reliable coordination without unnecessary overhead?</p>
+      </div>
+      <div class="live-badge"><i class="live-dot"></i>LOCAL RESEARCH WORKSPACE</div>
+    </header>
+
+    <section class="card toolbar" id="filterToolbar" aria-label="Dashboard controls">
+      <div class="control"><label for="comparisonSource">Comparison source</label><select id="comparisonSource"><option value="full_dataset">Full generated dataset</option><option value="matched_test">Matched test experiment</option></select></div>
+      <div class="control"><label for="modeFilter">Observation mode</label><select id="modeFilter"></select></div>
+      <div class="control"><label for="scenarioFilter">Scenario</label><select id="scenarioFilter"></select></div>
+      <div class="control"><label for="splitFilter">Dataset split</label><select id="splitFilter"><option value="all">All splits</option><option value="test">Test</option><option value="calibration">Calibration</option><option value="validation">Validation</option></select></div>
+      <div class="control"><label for="episodeId">Historical episode ID</label><input id="episodeId" value="ep_00001" spellcheck="false"></div>
+      <button class="btn-primary" id="loadHistoryButton">Load saved trace</button>
+      <button class="btn-primary" id="refreshButton">Refresh data</button>
+    </section>
+    <div id="status" class="status" role="status"></div>
+
+    <section class="card toolbar" id="simulationToolbar" aria-label="Live simulation controls">
+      <div class="control"><label for="liveStrategy">Live strategy</label><select id="liveStrategy"></select></div>
+      <div class="control"><label for="liveMode">Live observation mode</label><select id="liveMode"></select></div>
+      <div class="control"><label for="liveScenario">Live scenario</label><select id="liveScenario"></select></div>
+      <div class="control"><label for="liveSeed">Reproducible seed</label><input id="liveSeed" type="number" value="42" step="1"></div>
+      <button class="btn-primary" id="runButton">Run live episode</button>
+      <button class="btn-primary" id="sweepButton">Compare all strategies · same seed</button>
+    </section>
+
+    <section class="stats" id="datasetStats" aria-label="Dataset summary"></section>
+
+    <section class="workspace">
+      <article class="card world-card">
+        <div class="section-head">
+          <div><h2>Simulation field</h2><div class="world-meta" id="worldMeta">Choose a historical trace or run a live episode.</div></div>
+          <div class="world-meta" id="frameMeta"></div>
+        </div>
+        <svg class="world" id="world" viewBox="0 0 700 440" role="img" aria-label="Agent positions and landmarks"></svg>
+        <div class="timeline">
+          <button id="prevButton" aria-label="Previous timestep">‹</button>
+          <button id="playButton" aria-label="Play replay">▶</button>
+          <button id="resetButton" aria-label="Reset replay">↺</button>
+          <button id="nextButton" aria-label="Next timestep">›</button>
+          <input id="stepSlider" type="range" min="0" max="0" value="0" aria-label="Simulation timestep">
+          <select id="playbackSpeed" aria-label="Replay speed"><option value="900">0.5×</option><option value="520" selected>1×</option><option value="260">2×</option><option value="100">5×</option></select>
+          <span class="time-readout" id="timeReadout">No trace</span>
+        </div>
+        <div class="legend">
+          <span><i style="background:#4de2e8"></i>agent_0</span>
+          <span><i style="background:#579cff"></i>agent_1</span>
+          <span><i style="background:#aa85ff"></i>agent_2</span>
+          <span><i style="background:#c9a9ff;border-radius:2px;transform:rotate(45deg)"></i>landmark</span>
+          <span><i style="background:#ffca73"></i>target assignment</span>
+        </div>
+      </article>
+
+      <article class="card network-card">
+        <div class="section-head"><div><h2>Communication network</h2><div class="world-meta" id="networkMeta">No communication events loaded.</div></div></div>
+        <svg class="network" id="network" viewBox="0 0 340 220" role="img" aria-label="Messages exchanged among agents"></svg>
+        <div class="subsection">Messages per timestep · select a bar to inspect</div>
+        <svg class="network-timeline" id="messageTimeline" viewBox="0 0 340 78" role="img" aria-label="Communication event frequency over the episode"></svg>
+        <div class="event-list" id="eventList"></div>
+      </article>
+    </section>
+
+    <section class="agent-grid" id="agentGrid" aria-label="Agent intelligence panels"></section>
+
+    <section class="card event-inspector">
+      <div class="section-head"><div><h2>Step-by-step decision trace</h2><div class="section-note">Select an observed event to inspect its recorded values and interpretation.</div></div></div>
+      <div class="inspector-grid"><div class="step-events" id="stepEvents"></div><pre class="detail-box" id="eventDetail">Load an episode to inspect observations, beliefs, uncertainty, actions, communication decisions, messages, and outcomes.</pre></div>
+    </section>
+
+    <section class="card sweep-results" id="sweepResults">
+      <div class="section-head"><div><h2>Same-seed live strategy comparison</h2><div class="section-note" id="sweepNote"></div></div></div>
+      <div class="sweep-grid" id="sweepGrid"></div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="card comparison">
+        <div class="section-head">
+          <div><h2>Strategy comparison</h2><div class="section-note" id="comparisonSourceNote"></div></div>
+          <div class="chart-tools"><select id="metricFilter" aria-label="Comparison metric">
+            <option value="success_rate">Success rate</option>
+            <option value="mean_reward">Mean reward</option>
+            <option value="collision_rate">Collision rate</option>
+            <option value="messages_per_episode">Messages / episode</option>
+            <option value="communication_cost">Communication cost</option>
+            <option value="coordination_efficiency">Coordination efficiency</option>
+          </select></div>
+        </div>
+        <div id="strategyChart" class="bars"></div>
+        <div class="breakdown">
+          <div><div class="subsection">By scenario · selected observation mode</div><div id="scenarioChart" class="bars"></div></div>
+          <div><div class="subsection">By observation mode · selected scenario</div><div id="modeChart" class="bars"></div></div>
+        </div>
+        <div class="comparison-foot" id="comparisonFoot"></div>
+      </article>
+
+      <article class="card uncertainty-card">
+        <div class="section-head"><div><h2>Uncertainty → communication</h2><div class="section-note" id="ruleSummary">Observed trajectory and active strategy rules</div></div></div>
+        <svg class="uncertainty-chart" id="uncertaintyChart" viewBox="0 0 480 155" role="img" aria-label="Uncertainty values across timesteps"></svg>
+        <div class="rule-list" id="ruleList"></div>
+      </article>
+    </section>
+
+    <section class="card dataset-card" style="margin-top:14px">
+      <div class="section-head"><div><h2>Dataset & provenance</h2><div class="section-note">Counts come from the project’s Parquet metadata; summaries are computed from outcome records.</div></div></div>
+      <div class="dataset-grid" id="datasetDetails"></div>
+      <p class="dataset-foot" id="dataFoot"></p>
+      <div class="caveat" id="designCaveat"></div>
+    </section>
+
+    <section class="card record-browser">
+      <div class="section-head"><div><h2>Dataset record explorer</h2><div class="section-note">Browse the project’s Parquet tables with server-side filtering and bounded pages.</div></div></div>
+      <div class="record-controls">
+        <div class="control"><label for="recordTable">Table</label><select id="recordTable"><option value="episodes">Episodes</option><option value="observations">Agent observations</option><option value="decisions">Agent decisions</option><option value="communications">Communication events</option><option value="outcomes">Episode outcomes</option></select></div>
+        <div class="control"><label for="recordStrategy">Strategy</label><select id="recordStrategy"><option value="all">All</option></select></div>
+        <div class="control"><label for="recordMode">Observation mode</label><select id="recordMode"><option value="all">All</option></select></div>
+        <div class="control"><label for="recordScenario">Scenario</label><select id="recordScenario"><option value="all">All</option></select></div>
+        <div class="control"><label for="recordEpisode">Episode ID</label><input id="recordEpisode" placeholder="Optional exact ID"></div>
+        <button class="btn-primary" id="loadRecordsButton">Load records</button>
+      </div>
+      <div class="browser-grid"><div class="record-table-wrap" id="recordRows"></div><div><div class="subsection">Schema & field meanings</div><div class="schema-list" id="recordSchema"></div></div></div>
+      <pre class="detail-box" id="recordDetail" style="margin-top:10px">Select a row’s Inspect button to see its complete recorded fields.</pre>
+      <div class="browser-footer"><span id="recordPageInfo">No records loaded.</span><span><button id="recordPrev">Previous</button> <button id="recordNext">Next</button></span></div>
+    </section>
+  </main>
+
+  <script>
+    const palette = ["#4de2e8", "#579cff", "#aa85ff"];
+    const strategies = ["no_comm", "continuous", "periodic", "selective"];
+    const strategyColors = { no_comm: "#8394a7", continuous: "#579cff", periodic: "#aa85ff", selective: "#4de2e8" };
+    const actionNames = ["no-op", "left", "right", "down", "up"];
+    const state = { frames: [], frameIndex: 0, trace: null, analytics: null, timer: null, source: "historical_dataset", records: null, recordOffset: 0, selectedStepEvents: [] };
+    const $ = (id) => document.getElementById(id);
+    const fmt = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
+    const countFmt = (value) => Number(value || 0).toLocaleString();
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    const optionMarkup = (values, firstLabel) => `<option value="all">${firstLabel}</option>` + values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+    const status = (message, kind = "") => { $("status").textContent = message; $("status").className = `status ${kind}`; };
+
+    function queryString() {
+      const params = new URLSearchParams({
+        source: $("comparisonSource").value,
+        observation_mode: $("modeFilter").value || "all",
+        scenario_type: $("scenarioFilter").value || "all",
+        split: $("splitFilter").value
+      });
+      return params.toString();
+    }
+
+    async function requestJson(url, options) {
+      const response = await fetch(url, options);
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+      return body;
+    }
+
+    function initializeOptions(data) {
+      const options = data.options;
+      $("modeFilter").innerHTML = optionMarkup(options.observation_modes, "All modes");
+      $("scenarioFilter").innerHTML = optionMarkup(options.scenarios, "All scenarios");
+      $("liveStrategy").innerHTML = options.strategies.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+      $("liveMode").innerHTML = options.observation_modes.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+      $("liveScenario").innerHTML = options.scenarios.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+      $("recordStrategy").innerHTML = optionMarkup(options.strategies, "All strategies");
+      $("recordMode").innerHTML = optionMarkup(options.observation_modes, "All modes");
+      $("recordScenario").innerHTML = optionMarkup(options.scenarios, "All scenarios");
+      $("liveStrategy").value = "selective";
+      $("liveMode").value = "partial_radius";
+      $("liveScenario").value = "standard_uniform";
+      if (data.episode_examples.length) $("episodeId").value = data.episode_examples[0].episode_id;
+    }
+
+    function renderDataset(data) {
+      const ds = data.dataset;
+      const statItems = [
+        ["Episodes", ds.episodes, "actual episode records"],
+        ["Observations", ds.observations, "agent × timestep rows"],
+        ["Decisions", ds.decisions, "action and uncertainty rows"],
+        ["Communication events", ds.communications, "recorded transmissions"],
+        ["Successful", ds.successful_episodes, "task_success = true"],
+        ["Unsuccessful", ds.failed_episodes, "task_success = false"]
+      ];
+      $("datasetStats").innerHTML = statItems.map(([label, value, note]) => `<div class="card stat"><div class="stat-label">${label}</div><div class="stat-value">${countFmt(value)}</div><div class="stat-note">${note}</div></div>`).join("");
+      const detailItems = [
+        ["Episode outcomes", ds.outcomes], ["Agent observation rows", ds.observations],
+        ["Agent decision rows", ds.decisions], ["Message event rows", ds.communications],
+        ["Matched test episodes", ds.matched_test_episodes]
+      ];
+      $("datasetDetails").innerHTML = detailItems.map(([label, value]) => `<div class="dataset-item"><span>${label}</span><b>${countFmt(value)}</b></div>`).join("");
+      $("dataFoot").textContent = `Dataset records: ${ds.source}. Counts are read from the existing Parquet files, not copied from documentation. The strategy chart uses ${data.comparison.source_description}.`;
+      $("designCaveat").textContent = data.comparison.scenario_mode_crossed
+        ? "The full-dataset schedule contains all configured scenario × observation-mode combinations."
+        : `Design limitation verified from the episode records: the observation-mode and scenario schedule is not crossed (${data.comparison.scenario_observation_cells.map((cell) => `${cell.observation_mode} → ${cell.scenario_type} (${countFmt(cell.episode_count)})`).join("; ")}). Treat cross-mode and cross-scenario differences as confounded; strategy comparisons within the same mode/scenario are more directly comparable.`;
+      $("comparisonSourceNote").textContent = `${data.comparison.filtered_episode_count.toLocaleString()} matching episodes · ${data.selection.observation_mode} · ${data.selection.scenario_type} · ${data.selection.split}`;
+      renderComparison(data);
+      renderRules(data.communication_config);
+    }
+
+    function metricValue(value, metric) {
+      if (metric === "success_rate" || metric === "coordination_efficiency") return `${(Number(value) * 100).toFixed(1)}%`;
+      if (metric === "mean_reward") return fmt(value, 1);
+      if (metric === "messages_per_episode") return fmt(value, 1);
+      if (metric === "communication_cost") return fmt(value, 2);
+      return fmt(value, 3);
+    }
+
+    function renderBars(node, rows, keyField, metric, isStrategy = false) {
+      if (!rows.length) {
+        node.innerHTML = `<div class="chart-empty">No recorded outcomes match this filter. Select another source, mode, scenario, or split.</div>`;
+        return;
+      }
+      const values = rows.map((row) => Number(row[metric]));
+      let minimum = Math.min(0, ...values);
+      let maximum = Math.max(0, ...values);
+      if (minimum === maximum) maximum = minimum + 1;
+      const span = maximum - minimum;
+      node.innerHTML = rows.map((row) => {
+        const value = Number(row[metric]);
+        const width = Math.max(2, ((value - minimum) / span) * 100);
+        const name = row.group;
+        const color = isStrategy ? strategyColors[name] || "#4de2e8" : "#579cff";
+        return `<div class="bar-row"><span class="bar-name">${escapeHtml(name)}</span><div class="bar-track" title="${escapeHtml(name)}: ${metricValue(value, metric)}"><div class="bar-fill" style="width:${width}%;background:linear-gradient(90deg,${color},#4de2e8)"></div></div><span class="bar-value">${metricValue(value, metric)}</span></div>`;
+      }).join("");
+    }
+
+    function renderComparison(data) {
+      const metric = $("metricFilter").value;
+      renderBars($("strategyChart"), data.comparison.strategy_summary, "group", metric, true);
+      const subMetric = metric;
+      renderBars($("scenarioChart"), data.comparison.scenario_summary, "group", subMetric);
+      renderBars($("modeChart"), data.comparison.observation_summary, "group", subMetric);
+      const direction = metric === "success_rate" || metric === "coordination_efficiency"
+        ? "Higher is better."
+        : metric === "mean_reward"
+          ? "Less negative / higher reward is better."
+          : "Lower is generally better; interpret communication cost alongside task performance.";
+      const samples = data.comparison.strategy_summary.map((row) => `${row.group}: n=${countFmt(row.episode_count)}`).join(" · ");
+      $("comparisonFoot").textContent = `Actual outcome-row means · ${data.comparison.filtered_episode_count.toLocaleString()} matching episodes · ${samples || "no strategy samples"}. ${direction} Collision rate means pairwise collisions per step; messages are attempted transmissions. Efficiency is the configured composite, not an independent outcome. Breakdown metric: ${subMetric.replaceAll("_", " ")}.`;
+    }
+
+    function renderRules(config) {
+      const strategy = $("liveStrategy").value || "selective";
+      const ruleSets = {
+        no_comm: [
+          `<b>no_comm:</b> the policy never sends messages; the manager records a silent decision at every timestep.`
+        ],
+        continuous: [
+          `<b>continuous:</b> every active agent timestep broadcasts a SHARE to each other agent.`
+        ],
+        periodic: [
+          `<b>periodic:</b> broadcast SHARE to every peer when timestep % ${config.periodic_interval} = 0; other steps remain silent.`
+        ],
+        selective: [
+          `<b>High uncertainty:</b> share when uncertainty ≥ ${fmt(config.uncertainty_threshold, 2)} and the agent is not settled within 0.14 of its target.`,
+          `<b>Low confidence:</b> share when confidence ≤ ${fmt(config.confidence_threshold, 2)} and the agent is not settled on its target.`,
+          `<b>Incomplete local map:</b> request peer information below ${config.min_known_landmarks} known landmarks; reply to pending requests.`,
+          `<b>Coordination risk:</b> target an ALERT to a peer inside ${fmt(config.collision_risk_distance, 2)} units or when target contention is detected.`,
+          `<b>New information:</b> share newly discovered landmarks; target changes use a 2-step share cooldown; large observation changes ≥ ${fmt(config.observation_change_threshold, 2)} trigger sharing when a peer belief is stale.`,
+          `<b>Silence & restraint:</b> cooldown/dedup can suppress repeats; otherwise agents remain silent when uncertainty is low and there is no conflict or new information.`
+        ]
+      };
+      $("ruleSummary").textContent = `${strategy} policy · configured thresholds and implemented rules`;
+      const list = [
+        ...(ruleSets[strategy] || []),
+        `<b>Observed behavior:</b> the event trace below and each agent’s send/silence reason are recorded by the selected policy.`
+      ];
+      $("ruleList").innerHTML = list.map((text) => `<div class="rule"><span class="rule-mark">›</span><span>${text}</span></div>`).join("");
+    }
+
+    async function refreshAnalytics() {
+      try {
+        status("Loading actual dataset and experiment records…");
+        const data = await requestJson(`/api/analytics?${queryString()}`);
+        if (!state.analytics) initializeOptions(data);
+        state.analytics = data;
+        renderDataset(data);
+        status("Analytics updated from project records.", "good");
+      } catch (error) {
+        status(error.message, "error");
+      }
+    }
+
+    async function loadHistorical() {
+      try {
+        const episodeId = $("episodeId").value.trim();
+        if (!episodeId) throw new Error("Enter a recorded episode ID.");
+        status(`Loading recorded episode ${episodeId}…`);
+        const trace = await requestJson(`/api/episode?episode_id=${encodeURIComponent(episodeId)}`);
+        state.source = trace.source;
+        state.trace = trace;
+        state.frames = trace.frames;
+        state.frameIndex = 0;
+        stopPlayback();
+        renderFrame();
+        status(`Loaded ${trace.frames.length} recorded steps from ${episodeId}.`, "good");
+      } catch (error) {
+        status(error.message, "error");
+      }
+    }
+
+    async function runLive() {
+      const seed = Number($("liveSeed").value);
+      if (!Number.isInteger(seed)) {
+        status("Simulation seed must be an integer.", "error");
+        return;
+      }
+      try {
+        $("runButton").disabled = true;
+        status("Running the existing MPE2 simulation with the selected strategy and seed…");
+        const trace = await requestJson("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            strategy: $("liveStrategy").value,
+            observation_mode: $("liveMode").value,
+            scenario_type: $("liveScenario").value,
+            seed
+          })
+        });
+        state.source = trace.source;
+        state.trace = trace;
+        state.frames = trace.frames;
+        state.frameIndex = 0;
+        stopPlayback();
+        renderFrame();
+        status(`Live ${trace.episode.communication_strategy} episode complete · seed ${seed} · ${trace.frames.length} steps.`, "good");
+      } catch (error) {
+        status(error.message, "error");
+      } finally {
+        $("runButton").disabled = false;
+      }
+    }
+
+    async function runStrategySweep() {
+      const seed = Number($("liveSeed").value);
+      if (!Number.isInteger(seed)) {
+        status("Simulation seed must be an integer.", "error");
+        return;
+      }
+      try {
+        $("sweepButton").disabled = true;
+        status("Running four existing simulator episodes with identical seed, scenario, and observation mode…");
+        const result = await requestJson("/api/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            observation_mode: $("liveMode").value,
+            scenario_type: $("liveScenario").value,
+            seed
+          })
+        });
+        $("sweepNote").textContent = `Live same-seed simulations · ${result.observation_mode} · ${result.scenario_type} · seed ${result.seed}. This is a one-seed demonstration, not an inferential experiment.`;
+        $("sweepGrid").innerHTML = result.strategies.map(({ strategy, outcome }) => `<article class="sweep-card"><h3>${escapeHtml(strategy)}</h3><p>Success: <b>${outcome.task_success ? "Yes" : "No"}</b></p><p>Reward: ${fmt(outcome.total_episode_reward, 1)}</p><p>Collisions / step: ${fmt(outcome.collision_frequency, 3)}</p><p>Messages: ${countFmt(outcome.total_messages_attempted)}</p><p>Communication cost: ${fmt(outcome.total_communication_cost, 2)}</p><p>Efficiency: ${fmt(outcome.coordination_efficiency * 100, 1)}%</p></article>`).join("");
+        $("sweepResults").classList.add("visible");
+        status("Same-seed strategy sweep completed using the existing simulator.", "good");
+      } catch (error) {
+        status(error.message, "error");
+      } finally {
+        $("sweepButton").disabled = false;
+      }
+    }
+
+    async function loadRecords() {
+      try {
+        const params = new URLSearchParams({
+          table: $("recordTable").value,
+          limit: "25",
+          offset: String(state.recordOffset),
+          strategy: $("recordStrategy").value,
+          observation_mode: $("recordMode").value,
+          scenario_type: $("recordScenario").value,
+          episode_id: $("recordEpisode").value.trim()
+        });
+        $("loadRecordsButton").disabled = true;
+        const data = await requestJson(`/api/records?${params}`);
+        state.records = data;
+        renderRecords(data);
+        status(`Loaded ${data.rows.length} ${data.table} records (${countFmt(data.total_rows)} match filters).`, "good");
+      } catch (error) {
+        status(error.message, "error");
+      } finally {
+        $("loadRecordsButton").disabled = false;
+      }
+    }
+
+    function renderRecords(data) {
+      const visibleColumns = data.columns.slice(0, 8);
+      const rows = data.rows.map((row, index) => `<tr><td><button data-record-index="${index}">Inspect</button></td>${visibleColumns.map(({ name }) => `<td>${escapeHtml(typeof row[name] === "object" && row[name] !== null ? JSON.stringify(row[name]) : row[name])}</td>`).join("")}</tr>`).join("");
+      $("recordRows").innerHTML = data.rows.length
+        ? `<table class="record-table"><thead><tr><th>Details</th>${visibleColumns.map(({ name }) => `<th>${escapeHtml(name)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="chart-empty">No rows match these filters.</div>`;
+      $("recordSchema").innerHTML = data.columns.map((column) => `<div class="schema-item"><b>${escapeHtml(column.name)}</b> · ${escapeHtml(column.type)}<br>${escapeHtml(column.description)}</div>`).join("");
+      const start = data.total_rows ? data.offset + 1 : 0;
+      const end = data.offset + data.rows.length;
+      $("recordPageInfo").textContent = `${data.table}: ${countFmt(start)}–${countFmt(end)} of ${countFmt(data.total_rows)} matching rows`;
+      $("recordPrev").disabled = data.offset === 0;
+      $("recordNext").disabled = end >= data.total_rows;
+      $("recordDetail").textContent = "Select a row’s Inspect button to see its complete recorded fields.";
+    }
+
+    function renderWorld(frame) {
+      const svg = $("world");
+      const x = (value) => 350 + Number(value) * 260;
+      const y = (value) => 220 - Number(value) * 180;
+      const grid = [];
+      for (let value = -1; value <= 1; value += .5) {
+        const px = x(value), py = y(value);
+        grid.push(`<line class="gridline" x1="${px}" y1="25" x2="${px}" y2="415"></line><text class="axislabel" x="${px + 3}" y="429">${value.toFixed(1)}</text>`);
+        grid.push(`<line class="gridline" x1="58" y1="${py}" x2="642" y2="${py}"></line><text class="axislabel" x="32" y="${py + 4}">${value.toFixed(1)}</text>`);
+      }
+      let marks = "";
+      for (const [landmarkId, position] of Object.entries(frame.landmarks || {})) {
+        const px = x(position[0]), py = y(position[1]);
+        marks += `<path class="landmark-shape" d="M ${px} ${py - 7} L ${px + 7} ${py} L ${px} ${py + 7} L ${px - 7} ${py} Z"></path><text class="landmark-label" x="${px + 9}" y="${py - 8}">L${escapeHtml(landmarkId)}</text>`;
+      }
+      let agentsMarkup = "";
+      for (const [index, [agentId, agent]] of Object.entries(frame.agents || {}).entries()) {
+        const pos = agent.position || frame.positions?.[agentId];
+        if (!pos) continue;
+        const px = x(pos[0]), py = y(pos[1]), color = palette[index % palette.length];
+        const target = agent.decision?.intended_target_pos;
+        if (target) agentsMarkup += `<line class="target-line" x1="${px}" y1="${py}" x2="${x(target[0])}" y2="${y(target[1])}"></line>`;
+        agentsMarkup += `<circle cx="${px}" cy="${py}" r="11" fill="${color}" opacity=".18"></circle><circle class="agent-core" cx="${px}" cy="${py}" r="6.2" fill="${color}"></circle><text class="agent-label" x="${px + 10}" y="${py + 4}">${escapeHtml(agentId.replace("agent_", "A"))}</text>`;
+      }
+      svg.innerHTML = `<rect class="boundary" x="${x(-1)}" y="${y(1)}" width="${x(1) - x(-1)}" height="${y(-1) - y(1)}" rx="8"></rect>${grid.join("")}${marks}${agentsMarkup}`;
+    }
+
+    function renderNetwork(frame) {
+      const svg = $("network");
+      const nodes = { agent_0: [72, 52], agent_1: [268, 52], agent_2: [170, 176] };
+      const colorForType = { SHARE: "#579cff", REQUEST: "#ffca73", ALERT: "#ff718b" };
+      const events = frame.communication_events || [];
+      let edges = "";
+      for (const message of events) {
+        const from = nodes[message.sender_agent], to = nodes[message.receiver_agent];
+        if (!from || !to) continue;
+        const middleX = (from[0] + to[0]) / 2, middleY = (from[1] + to[1]) / 2;
+        const bend = from[1] === to[1] ? -30 : 10;
+        const color = colorForType[message.message_type] || "#4de2e8";
+        edges += `<path class="network-edge" d="M ${from[0]} ${from[1]} Q ${middleX} ${middleY + bend} ${to[0]} ${to[1]}" fill="none" stroke="${color}" marker-end="url(#arrow-${message.message_type})"></path>`;
+      }
+      const nodeMarkup = Object.entries(nodes).map(([name, point], index) => `<circle class="network-node" cx="${point[0]}" cy="${point[1]}" r="25" stroke="${palette[index]}"></circle><circle cx="${point[0]}" cy="${point[1]}" r="3" fill="${palette[index]}"></circle><text class="network-label" text-anchor="middle" x="${point[0]}" y="${point[1] + 42}">${name}</text>`).join("");
+      svg.innerHTML = `<defs>${Object.entries(colorForType).map(([type, color]) => `<marker id="arrow-${type}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="${color}"></path></marker>`).join("")}</defs>${edges}${nodeMarkup}`;
+      const count = state.trace?.communication_event_count ?? 0;
+      $("networkMeta").textContent = `${events.length} message${events.length === 1 ? "" : "s"} at this step · ${countFmt(count)} in trace`;
+      const messageTimeline = $("messageTimeline");
+      const timelineFrames = state.frames;
+      const timelineHeight = 42;
+      const baseline = 55;
+      const perStep = timelineFrames.map((step) => {
+        const totals = { SHARE: 0, REQUEST: 0, ALERT: 0 };
+        for (const message of step.communication_events || []) {
+          if (Object.hasOwn(totals, message.message_type)) totals[message.message_type] += 1;
+        }
+        return totals;
+      });
+      const peak = Math.max(1, ...perStep.map((totals) => totals.SHARE + totals.REQUEST + totals.ALERT));
+      const slotWidth = timelineFrames.length ? 322 / timelineFrames.length : 322;
+      const chartBars = perStep.map((totals, index) => {
+        const left = 12 + index * slotWidth;
+        const barWidth = Math.max(1, slotWidth - 1);
+        let stackY = baseline;
+        let rectangles = "";
+        for (const type of ["SHARE", "REQUEST", "ALERT"]) {
+          const height = (totals[type] / peak) * timelineHeight;
+          if (height > 0) {
+            stackY -= height;
+            rectangles += `<rect x="${left}" y="${stackY}" width="${barWidth}" height="${height}" fill="${colorForType[type]}" opacity=".9"></rect>`;
+          }
+        }
+        const selected = index === state.frameIndex
+          ? `<rect x="${left}" y="10" width="${barWidth}" height="48" fill="none" stroke="#e8f1fb" stroke-width="1"></rect>`
+          : "";
+        return `<g data-step="${index}" aria-label="Step ${index}: ${totals.SHARE + totals.REQUEST + totals.ALERT} messages">${rectangles}${selected}<rect x="${left}" y="8" width="${barWidth}" height="52" fill="transparent"></rect></g>`;
+      }).join("");
+      const timelineLegend = [["SHARE", colorForType.SHARE], ["REQUEST", colorForType.REQUEST], ["ALERT", colorForType.ALERT]]
+        .map(([type, color], index) => `<circle cx="${18 + index * 100}" cy="70" r="3" fill="${color}"></circle><text x="${25 + index * 100}" y="73" fill="#8ea3bd" font-size="8">${type}</text>`)
+        .join("");
+      messageTimeline.innerHTML = `<line x1="10" y1="${baseline}" x2="332" y2="${baseline}" stroke="#31465e"></line>${chartBars}${timelineLegend}`;
+      const eventRows = events.map((event) => {
+        const type = String(event.message_type || "").toLowerCase();
+        const content = event.message_content;
+        const summary = content ? JSON.stringify(content) : "No message content recorded.";
+        return `<div class="event"><div class="event-main"><span>${escapeHtml(event.sender_agent)} → ${escapeHtml(event.receiver_agent)}</span><span class="tag tag-${type}">${escapeHtml(event.message_type)}</span></div><div class="event-sub">Trigger: ${escapeHtml(event.communication_trigger)} · ${event.delivered ? "delivered" : "not delivered"} · ${fmt(event.message_cost, 3)} cost</div><div class="event-sub">${escapeHtml(summary)}</div></div>`;
+      });
+      $("eventList").innerHTML = eventRows.length ? eventRows.join("") : `<div class="chart-empty">No recorded message was sent at this timestep.</div>`;
+    }
+
+    function renderAgents(frame) {
+      const entries = Object.entries(frame.agents || {});
+      $("agentGrid").innerHTML = entries.map(([agentId, agent], index) => {
+        const decision = agent.decision || {};
+        const observation = agent.observation || {};
+        const belief = agent.belief || {};
+        const details = decision.uncertainty_details || {};
+        const position = agent.position || [NaN, NaN];
+        const visibleLandmarks = observation.visible_landmark_indices || (observation.visible_landmarks || []).map((item) => item.landmark_idx);
+        const visiblePeers = observation.visible_agent_ids || (observation.visible_agents || []).map((item) => item.agent_id);
+        const probabilities = decision.action_probabilities || [];
+        const orderedProbabilities = probabilities.map(Number).sort((a, b) => b - a);
+        const decisionMargin = decision.decision_margin ?? (orderedProbabilities.length >= 2 ? orderedProbabilities[0] - orderedProbabilities[1] : null);
+        const target = decision.intended_landmark_idx;
+        const beliefText = belief.details_available
+          ? `${(belief.known_landmarks || []).length} landmark positions · ${belief.peer_beliefs?.length || 0} peer beliefs`
+          : `${belief.known_landmarks_count ?? "—"} known landmarks · detailed belief positions were not persisted in this historical dataset`;
+        const probabilityBars = probabilities.map((probability, actionIndex) => `<div class="prob-item" title="${escapeHtml(actionNames[actionIndex])}: ${fmt(probability, 4)}"><span>${escapeHtml(actionNames[actionIndex])}</span><div class="prob-track"><div class="prob-fill" style="width:${Math.max(0, Math.min(1, Number(probability))) * 100}%"></div></div><b>${fmt(probability, 2)}</b></div>`).join("");
+        return `<article class="card agent-card">
+          <div class="agent-title"><i class="agent-swatch" style="color:${palette[index % palette.length]};background:${palette[index % palette.length]}"></i>${escapeHtml(agentId)}<span class="agent-target">${target === null || target === undefined ? "NO TARGET" : `TARGET L${escapeHtml(target)}`}</span></div>
+          <div class="agent-kpis">
+            <div class="mini-kpi"><span>Position · world</span><b>${fmt(position[0], 3)}, ${fmt(position[1], 3)}</b></div>
+            <div class="mini-kpi"><span>Action · selected</span><b>${escapeHtml(actionNames[decision.selected_action] || "—")}</b></div>
+            <div class="mini-kpi"><span>Action entropy</span><b>${fmt(details.action_entropy, 3)}</b></div>
+            <div class="mini-kpi"><span>Decision margin · p₁ − p₂</span><b>${fmt(decisionMargin, 3)}</b></div>
+            <div class="mini-kpi"><span>Epistemic uncertainty</span><b>${fmt(details.epistemic_uncertainty, 3)}</b></div>
+            <div class="mini-kpi"><span>Coordination uncertainty</span><b>${fmt(details.coordination_uncertainty, 3)}</b></div>
+            <div class="mini-kpi"><span>Decision confidence</span><b>${fmt(decision.decision_confidence, 3)}</b></div>
+            <div class="mini-kpi"><span>Communication choice</span><b>${escapeHtml(agent.communication_decision?.reason || "—")}</b></div>
+          </div>
+          <div class="action-probs" aria-label="Recorded action probabilities">${probabilityBars}</div>
+          <p class="agent-reason">Decision: ${escapeHtml(decision.decision_reason || "—")} · uncertainty ${fmt(decision.uncertainty_score, 3)} · ${decision.influenced_by_messages ? "message-influenced" : "no measured message influence"}</p>
+          <div class="belief-note">Visible landmarks: ${escapeHtml(visibleLandmarks.length ? visibleLandmarks.join(", ") : "none recorded")} · Visible peers: ${escapeHtml(visiblePeers.length ? visiblePeers.join(", ") : "none recorded")} · ${escapeHtml(beliefText)}</div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderUncertainty() {
+      const svg = $("uncertaintyChart");
+      const frames = state.frames;
+      if (!frames.length) {
+        svg.innerHTML = `<text x="240" y="78" fill="#8ea3bd" text-anchor="middle" font-size="12">Load an episode to inspect recorded uncertainty.</text>`;
+        return;
+      }
+      const left = 34, right = 470, top = 14, bottom = 127;
+      const x = (index) => left + (frames.length < 2 ? 0 : (index / (frames.length - 1)) * (right - left));
+      const y = (value) => bottom - Math.max(0, Math.min(1, Number(value || 0))) * (bottom - top);
+      const grid = [0, .5, 1].map((v) => `<line x1="${left}" y1="${y(v)}" x2="${right}" y2="${y(v)}" stroke="#20344c"></line><text x="5" y="${y(v) + 4}" fill="#7892ad" font-size="9">${v.toFixed(1)}</text>`).join("");
+      const threshold = state.analytics?.communication_config?.uncertainty_threshold;
+      const thresholdLine = Number.isFinite(threshold)
+        ? `<line x1="${left}" y1="${y(threshold)}" x2="${right}" y2="${y(threshold)}" stroke="#ffca73" stroke-dasharray="4 4" opacity=".8"></line><text x="${right - 2}" y="${y(threshold) - 4}" fill="#ffca73" text-anchor="end" font-size="8">selective threshold ${Number(threshold).toFixed(2)}</text>`
+        : "";
+      let lines = "";
+      for (let agentIndex = 0; agentIndex < 3; agentIndex++) {
+        const points = frames.map((frame, index) => {
+          const agent = frame.agents?.[`agent_${agentIndex}`];
+          return agent ? `${x(index)},${y(agent.decision?.uncertainty_score)}` : null;
+        }).filter(Boolean).join(" ");
+        lines += `<polyline points="${points}" fill="none" stroke="${palette[agentIndex]}" stroke-width="2" opacity=".92"></polyline>`;
+      }
+      const selectedX = x(state.frameIndex);
+      svg.innerHTML = `${grid}${thresholdLine}<line x1="${selectedX}" y1="${top}" x2="${selectedX}" y2="${bottom}" stroke="#d7efff" stroke-dasharray="3 4" opacity=".55"></line>${lines}<text x="${left}" y="148" fill="#7892ad" font-size="9">timestep 0</text><text x="${right}" y="148" fill="#7892ad" text-anchor="end" font-size="9">timestep ${frames.length - 1}</text>`;
+    }
+
+    function renderStepEvents(frame) {
+      const events = [];
+      for (const [agentId, agent] of Object.entries(frame.agents || {})) {
+        const observation = agent.observation || {};
+        const decision = agent.decision || {};
+        const sortedProbabilities = (decision.action_probabilities || [])
+          .map(Number)
+          .sort((left, right) => right - left);
+        const decisionMargin = decision.decision_margin
+          ?? (sortedProbabilities.length >= 2
+            ? sortedProbabilities[0] - sortedProbabilities[1]
+            : null);
+        const belief = agent.belief || {};
+        const communication = agent.communication_decision || {};
+        events.push({
+          title: `${agentId} · perception`,
+          interpretation: "Local sensing at this step. Historical views contain the recorded visibility summary; live views include the parsed local observation.",
+          detail: { position: agent.position, observation }
+        });
+        events.push({
+          title: `${agentId} · local belief`,
+          interpretation: belief.details_available
+            ? "Agent-local belief snapshot captured from the running simulator."
+            : "Historical belief positions were not persisted; only the recorded known-landmark count is shown.",
+          detail: belief
+        });
+        events.push({
+          title: `${agentId} · uncertainty`,
+          interpretation: "Recorded uncertainty components and confidence that feed the agent’s decision and (for selective) communication policy.",
+          detail: {
+            action_entropy: decision.uncertainty_details?.action_entropy,
+            decision_margin: decisionMargin,
+            epistemic_uncertainty: decision.uncertainty_details?.epistemic_uncertainty,
+            coordination_uncertainty: decision.uncertainty_details?.coordination_uncertainty,
+            uncertainty_score: decision.uncertainty_score,
+            decision_confidence: decision.decision_confidence
+          }
+        });
+        events.push({
+          title: `${agentId} · action`,
+          interpretation: "The selected discrete action and the existing rule-based agent’s recorded rationale.",
+          detail: {
+            selected_action: decision.selected_action,
+            action_name: actionNames[decision.selected_action] || "unavailable",
+            action_probabilities: decision.action_probabilities,
+            decision_reason: decision.decision_reason,
+            intended_landmark_idx: decision.intended_landmark_idx,
+            influenced_by_messages: decision.influenced_by_messages,
+            attribution_note: "The source marks delivered messages in a received batch when the batch-level counterfactual action/target changes; this is not isolated per-message causal attribution."
+          }
+        });
+        events.push({
+          title: `${agentId} · communication choice`,
+          interpretation: communication.should_communicate
+            ? "The policy chose to send; actual transmissions appear separately as message events."
+            : "The policy chose silence at this step. A communication decision is not itself a transmitted message.",
+          detail: communication
+        });
+      }
+      for (const message of frame.communication_events || []) {
+        events.push({
+          title: `${message.sender_agent} → ${message.receiver_agent} · ${message.message_type}`,
+          interpretation: "Recorded attempted transmission, including its actual delivery flag, trigger, serialized content, and cost.",
+          detail: message
+        });
+      }
+      if (state.trace && state.frameIndex === state.frames.length - 1) {
+        events.push({
+          title: "Episode · final outcome",
+          interpretation: "Episode-level outcome record generated by the existing evaluation runner.",
+          detail: state.trace.outcome
+        });
+      }
+      state.selectedStepEvents = events;
+      $("stepEvents").innerHTML = events.map((event, index) => `<button class="step-event" data-step-event="${index}" aria-pressed="${index === 0}">${escapeHtml(event.title)}<br><span class="section-note">${escapeHtml(event.interpretation)}</span></button>`).join("")
+        || `<div class="chart-empty">No event records are available for this step.</div>`;
+      $("eventDetail").textContent = events.length
+        ? `${events[0].interpretation}\n\n${JSON.stringify(events[0].detail, null, 2)}`
+        : "No event details are available.";
+    }
+
+    function renderFrame() {
+      const frame = state.frames[state.frameIndex];
+      if (!frame) {
+        $("world").innerHTML = `<text x="350" y="215" text-anchor="middle" fill="#8ea3bd" font-size="14">Load a recorded episode or run a simulation.</text>`;
+        $("network").innerHTML = "";
+        $("eventList").innerHTML = "";
+        $("stepEvents").innerHTML = "";
+        $("eventDetail").textContent = "Load an episode to inspect its event trace.";
+        $("agentGrid").innerHTML = "";
+        $("frameMeta").textContent = "";
+        $("timeReadout").textContent = "No trace";
+        renderUncertainty();
+        return;
+      }
+      renderWorld(frame);
+      renderNetwork(frame);
+      renderAgents(frame);
+      renderUncertainty();
+      renderStepEvents(frame);
+      $("stepSlider").max = String(Math.max(0, state.frames.length - 1));
+      $("stepSlider").value = String(state.frameIndex);
+      $("timeReadout").textContent = `${state.frameIndex + 1} / ${state.frames.length}`;
+      $("frameMeta").textContent = `Step ${frame.timestep} · coverage ${fmt(frame.coverage_ratio * 100, 0)}% · collisions ${frame.collisions}`;
+      const trace = state.trace;
+      const strategy = trace.episode.communication_strategy;
+      const mode = trace.episode.observation_mode;
+      const scenario = trace.episode.scenario_type;
+      const seed = trace.episode.random_seed;
+      $("worldMeta").innerHTML = `<strong>${escapeHtml(state.source === "live_simulation" ? "LIVE SIMULATION" : "HISTORICAL DATASET")}</strong> · ${escapeHtml(strategy)} · ${escapeHtml(mode)} · ${escapeHtml(scenario)} · seed ${escapeHtml(seed)}`;
+    }
+
+    function stopPlayback() {
+      if (state.timer) clearInterval(state.timer);
+      state.timer = null;
+      $("playButton").textContent = "▶";
+    }
+
+    function togglePlayback() {
+      if (state.timer) {
+        stopPlayback();
+        return;
+      }
+      if (!state.frames.length) return;
+      $("playButton").textContent = "Ⅱ";
+      state.timer = setInterval(() => {
+        state.frameIndex = (state.frameIndex + 1) % state.frames.length;
+        renderFrame();
+      }, Number($("playbackSpeed").value));
+    }
+
+    $("refreshButton").addEventListener("click", refreshAnalytics);
+    $("loadHistoryButton").addEventListener("click", loadHistorical);
+    $("runButton").addEventListener("click", runLive);
+    $("sweepButton").addEventListener("click", runStrategySweep);
+    $("loadRecordsButton").addEventListener("click", () => { state.recordOffset = 0; loadRecords(); });
+    $("metricFilter").addEventListener("change", () => state.analytics && renderComparison(state.analytics));
+    $("liveStrategy").addEventListener("change", () => state.analytics && renderRules(state.analytics.communication_config));
+    ["modeFilter", "scenarioFilter", "splitFilter"].forEach((id) => $(id).addEventListener("change", refreshAnalytics));
+    $("episodeId").addEventListener("keydown", (event) => { if (event.key === "Enter") loadHistorical(); });
+    $("prevButton").addEventListener("click", () => { if (state.frames.length) { state.frameIndex = (state.frameIndex - 1 + state.frames.length) % state.frames.length; renderFrame(); } });
+    $("nextButton").addEventListener("click", () => { if (state.frames.length) { state.frameIndex = (state.frameIndex + 1) % state.frames.length; renderFrame(); } });
+    $("playButton").addEventListener("click", togglePlayback);
+    $("resetButton").addEventListener("click", () => { stopPlayback(); state.frameIndex = 0; renderFrame(); });
+    $("playbackSpeed").addEventListener("change", () => {
+      if (state.timer) {
+        stopPlayback();
+        togglePlayback();
+      }
+    });
+    $("stepSlider").addEventListener("input", (event) => { state.frameIndex = Number(event.target.value); renderFrame(); });
+    $("messageTimeline").addEventListener("click", (event) => {
+      const group = event.target.closest("[data-step]");
+      if (group) {
+        state.frameIndex = Number(group.dataset.step);
+        renderFrame();
+      }
+    });
+    $("stepEvents").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-step-event]");
+      if (!button) return;
+      const selectedIndex = Number(button.dataset.stepEvent);
+      $("stepEvents").querySelectorAll("[data-step-event]").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+      const selected = state.selectedStepEvents[selectedIndex];
+      if (selected) $("eventDetail").textContent = `${selected.interpretation}\n\n${JSON.stringify(selected.detail, null, 2)}`;
+    });
+    $("recordRows").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-record-index]");
+      if (!button || !state.records) return;
+      const row = state.records.rows[Number(button.dataset.recordIndex)];
+      if (row) $("recordDetail").textContent = JSON.stringify(row, null, 2);
+    });
+    $("recordPrev").addEventListener("click", () => {
+      if (state.recordOffset >= 25) {
+        state.recordOffset -= 25;
+        loadRecords();
+      }
+    });
+    $("recordNext").addEventListener("click", () => {
+      if (state.records && state.recordOffset + state.records.rows.length < state.records.total_rows) {
+        state.recordOffset += 25;
+        loadRecords();
+      }
+    });
+    ["recordTable", "recordStrategy", "recordMode", "recordScenario"].forEach((id) => {
+      $(id).addEventListener("change", () => { state.recordOffset = 0; });
+    });
+    $("comparisonSource").addEventListener("change", () => {
+      const matched = $("comparisonSource").value === "matched_test";
+      if (matched) $("splitFilter").value = "test";
+      refreshAnalytics();
+    });
+
+    Promise.all([refreshAnalytics(), loadHistorical()]).catch((error) => status(error.message, "error"));
+  </script>
+</body>
+</html>

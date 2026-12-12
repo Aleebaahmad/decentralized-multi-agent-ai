@@ -57,6 +57,9 @@ decentralized-multi-agent-ai/
 ├── evaluation/
 │   ├── metrics.py               # Episode runner & coordination_efficiency metric
 │   └── visualizations.py        # Multi-panel comparison & Pareto tradeoff plots
+├── visualization/
+│   ├── dashboard.py             # Local dashboard API, dataset analytics & live runner
+│   └── dashboard.html           # Interactive research monitoring interface
 ├── experiments/
 │   ├── run_experiments.py       # Matched-seed comparative evaluation (test split)
 │   ├── compare_strategies.py    # Strategy comparison CLI for generated datasets
@@ -115,11 +118,27 @@ python -m experiments.run_experiments
 python -m experiments.compare_strategies --split test
 ```
 
+### 5. Launch the Interactive Research Dashboard
+
+From the project root, start the local dashboard with the project virtual environment:
+
+```powershell
+.\venv\Scripts\python.exe -m visualization.dashboard
+```
+
+Open `http://127.0.0.1:8765` in a browser. The dashboard reads dataset record counts and historical episode traces from `data/processed/full_dataset`, and computes strategy summaries from those outcome rows. Its comparison-source control can instead use the matched-seed test outputs in `results/matched_experiment_outcomes.parquet`.
+
+Use **Load saved trace** to inspect a recorded episode, or choose a strategy, observation mode, scenario, and seed and select **Run live episode**. Live runs call the existing `run_simulation_episode` implementation and retain per-step frames only for visualization; the existing CLI and dataset-generation paths do not retain those frames. The interface includes replay reset/playback-speed controls, event-by-event agent decision inspection, actual communication events, uncertainty traces, a filtered/paginated Parquet browser, and a same-seed live comparison of all four strategies.
+
+The full generated dataset's episode schedule pairs each observation mode with only one scenario (`full_clean`/`standard_uniform`, `partial_radius`/`clustered_agents`, `noisy_obs`/`clustered_landmarks`, `partial_and_noisy`/`symmetric_conflict`). Therefore, cross-mode and cross-scenario comparisons are confounded in this dataset. The dashboard displays this limitation; use within-mode strategy comparisons with care and do not interpret mode/scenario breakdowns as isolated effects.
+
+For the complete source audit, schemas, verified statistics, research limitations, and dashboard guide, see [docs/COMPLETE_PROJECT_AUDIT_AND_GUIDE.md](docs/COMPLETE_PROJECT_AUDIT_AND_GUIDE.md).
+
 ---
 
 ## Key Empirical Findings (Test Split)
 
-On the **3,120-episode independent test split** (`data/processed/full_dataset`, `n = 195` matched episodes per strategy and regime across 4 spatial scenarios):
+On the **3,120-episode test split** (`data/processed/full_dataset`, 195 episodes per strategy and observation mode), each observation mode has only one associated scenario in the generated schedule:
 
 | Observation Mode | Strategy | Task Success | Mean Reward | Collisions / Step | Messages / Ep | Comm Cost / Ep | Coord. Efficiency |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -132,11 +151,11 @@ On the **3,120-episode independent test split** (`data/processed/full_dataset`, 
 | `partial_and_noisy` | `periodic` | 100.0% | -29.39 | 0.014 | 27.3 | 6.28 | 0.913 |
 | `partial_and_noisy` | `selective` | **100.0%** | -28.45 | **0.004** | **22.3** | **4.41** | **0.924** |
 
-In matched `standard_uniform` tests (`n = 50` per cell, `results/strategy_summary_ci95.csv`), selective communication significantly increases per-message decision influence rate compared to continuous broadcasting (`26.5%` vs `20.0%` in `full_clean`, $p < 10^{-4}$) while cutting communication cost by **75–87%**.
+In matched `standard_uniform` tests (`n = 50` seeds per strategy/mode, `results/strategy_summary_ci95.csv`), selective communication increased the recorded per-message decision-influence rate compared to continuous broadcasting (`26.5%` vs `20.0%` in `full_clean`, paired Wilcoxon $p = 9.2\times10^{-5}$) while reducing communication cost. These matched seeds overlap a subset of full-dataset test seeds, so the two output products are not independent replications. The influence flag is assigned to all delivered messages in a received batch if the batch-level counterfactual action or target changes; interpret it as batch-associated attribution, not isolated per-message causality. Statistical comparisons use paired t-tests and Wilcoxon tests without multiple-comparison correction.
 
 ---
 
 ## Implemented vs. Planned Roadmap
 
-- **Implemented:** Modular `simple_spread_v4` wrapper, cooperative rule-based decentralized agents, uncertainty & counterfactual influence estimation, `SHARE`/`REQUEST`/`ALERT` protocol, 4 communication strategies, validated 5,200-episode multi-format dataset (Parquet/CSV/JSONL), matched comparative experiments with statistical tests and charts, and 12 pytest unit/integration tests.
+- **Implemented:** Modular `simple_spread_v4` wrapper, cooperative rule-based decentralized agents, uncertainty & counterfactual influence estimation, `SHARE`/`REQUEST`/`ALERT` protocol, 4 communication strategies, validated 5,200-episode multi-format dataset (Parquet/CSV/JSONL), matched comparative experiments with statistical tests and charts, and the pytest unit/integration suite (run `pytest tests/ -v` for the current count).
 - **Planned:** Multi-agent reinforcement learning (MARL) policies (e.g., QMIX/MAPPO) trained on the simulation pipeline and evaluated against the rule-based baseline.

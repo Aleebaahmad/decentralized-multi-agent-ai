@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
+
+from agents.base_agent import AgentStepResult
 from agents.rule_based_agent import RuleBasedAgent
 from communication.communication_manager import CommunicationManager
-from communication.communication_policies import CommunicationConfig
+from communication.communication_policies import (
+    CommunicationConfig,
+    CommunicationDecision,
+)
 from communication.message import Message, MessageType
 from communication.message_logger import MessageLogger
 from environment.environment_wrapper import EnvironmentWrapper, GroundTruthStepMetrics
@@ -25,6 +31,7 @@ class EpisodeRunOutput:
     decision_records: list[dict[str, Any]]
     communication_records: list[dict[str, Any]]
     comm_decision_logs: list[dict[str, Any]]
+    simulation_frames: list[dict[str, Any]] = field(default_factory=list)
 
 
 def compute_coordination_efficiency(
@@ -55,6 +62,114 @@ def compute_coordination_efficiency(
     return round(float(efficiency), 6)
 
 
+def _capture_simulation_frame(
+    timestep: int,
+    ground_truth: GroundTruthStepMetrics,
+    agents: dict[str, RuleBasedAgent],
+    step_results: dict[str, AgentStepResult],
+    communication_decisions: dict[str, CommunicationDecision],
+    messages: list[Message],
+) -> dict[str, Any]:
+    """Serialize one actual simulator step for optional interactive replay."""
+    return {
+        "timestep": timestep,
+        "positions": ground_truth.agent_positions,
+        "landmarks": ground_truth.landmark_positions,
+        "coverage_ratio": float(ground_truth.landmark_coverage_ratio),
+        "collisions": int(ground_truth.pairwise_collisions),
+        "agents": {
+            aid: {
+                "position": ground_truth.agent_positions[aid],
+                "observation": {
+                    "position": res.processed_obs.self_pos.astype(float).tolist(),
+                    "velocity": res.processed_obs.self_vel.astype(float).tolist(),
+                    "visible_landmarks": [
+                        {
+                            "landmark_idx": int(lm["landmark_idx"]),
+                            "position": np.asarray(lm["abs_pos"], dtype=float).tolist(),
+                            "distance": float(lm["distance"]),
+                        }
+                        for lm in res.processed_obs.visible_landmarks
+                    ],
+                    "visible_agents": [
+                        {
+                            "agent_id": str(peer["agent_id"]),
+                            "position": np.asarray(peer["abs_pos"], dtype=float).tolist(),
+                            "distance": float(peer["distance"]),
+                        }
+                        for peer in res.processed_obs.visible_agents
+                    ],
+                    "noise_std": float(res.processed_obs.obs_noise_std),
+                },
+                "belief": {
+                    "known_landmarks": [
+                        {
+                            "landmark_idx": int(lm_idx),
+                            "position": np.asarray(info["abs_pos"], dtype=float).tolist(),
+                            "source": str(info.get("source", "unknown")),
+                            "confidence": float(info.get("confidence", 1.0)),
+                            "last_updated_step": int(
+                                info.get("last_updated_step", timestep)
+                            ),
+                        }
+                        for lm_idx, info in sorted(
+                            agents[aid].belief.known_landmarks.items()
+                        )
+                    ],
+                    "peer_beliefs": [
+                        {
+                            "agent_id": str(peer_id),
+                            "position": (
+                                np.asarray(info["abs_pos"], dtype=float).tolist()
+                                if "abs_pos" in info
+                                else None
+                            ),
+                            "intended_landmark_idx": info.get(
+                                "intended_landmark_idx"
+                            ),
+                            "source": str(info.get("source", "unknown")),
+                            "last_updated_step": int(
+                                info.get("last_updated_step", timestep)
+                            ),
+                        }
+                        for peer_id, info in sorted(
+                            agents[aid].belief.peer_beliefs.items()
+                        )
+                    ],
+                    "pending_requests": list(agents[aid].belief.pending_requests),
+                    "received_alerts": list(agents[aid].belief.received_alerts),
+                },
+                "decision": {
+                    "selected_action": int(res.selected_action),
+                    "action_probabilities": list(res.action_probabilities),
+                    "decision_confidence": float(res.decision_confidence),
+                    "uncertainty_score": float(res.uncertainty_score),
+                    "uncertainty_details": dict(res.uncertainty_details),
+                    "decision_reason": res.decision_reason,
+                    "intended_landmark_idx": res.intended_landmark_idx,
+                    "intended_target_pos": (
+                        np.asarray(res.intended_target_pos, dtype=float).tolist()
+                        if res.intended_target_pos is not None
+                        else None
+                    ),
+                    "intended_target_dist": res.intended_target_dist,
+                    "known_landmarks_count": res.known_landmarks_count,
+                    "action_without_messages": int(res.action_without_messages),
+                    "influenced_by_messages": bool(res.influenced_by_messages),
+                },
+                "communication_decision": {
+                    "should_communicate": bool(
+                        communication_decisions[aid].should_communicate
+                    ),
+                    "reason": communication_decisions[aid].reason,
+                },
+            }
+            for aid, res in step_results.items()
+        },
+        "communication_events": [message.to_record() for message in messages],
+    }
+
+
 def run_simulation_episode(
     episode_id: str,
     seed: int,
@@ -65,8 +180,9 @@ def run_simulation_episode(
     split: str = "unspecified",
     agent_policy_name: str = "rule_based_cooperative",
     wrapper: EnvironmentWrapper | None = None,
+    include_simulation_frames: bool = False,
 ) -> EpisodeRunOutput:
-    """Execute one decentralized MPE2 episode and return all 5 normalized data tables."""
+    """Execute one MPE2 episode, optionally retaining per-step frames for replay."""
     owns_wrapper = wrapper is None
     if wrapper is None:
         wrapper = EnvironmentWrapper(env_config)
@@ -99,6 +215,7 @@ def run_simulation_episode(
 
     observation_records: list[dict[str, Any]] = []
     decision_records: list[dict[str, Any]] = []
+    simulation_frames: list[dict[str, Any]] = []
 
     inboxes: dict[str, list[Message]] = {aid: [] for aid in agent_ids}
     timestep = 0
@@ -112,6 +229,7 @@ def run_simulation_episode(
 
     while wrapper.active_agents:
         active_ids = list(wrapper.active_agents)
+        first_message_index = len(msg_logger.messages)
         step_results = {}
         actions: dict[str, int] = {}
         intended_targets: dict[str, Any] = {}
@@ -236,6 +354,18 @@ def run_simulation_episode(
                 }
             )
 
+        if include_simulation_frames:
+            simulation_frames.append(
+                _capture_simulation_frame(
+                    timestep=timestep,
+                    ground_truth=gt_post,
+                    agents=agents,
+                    step_results=step_results,
+                    communication_decisions=comm_decisions,
+                    messages=msg_logger.messages[first_message_index:],
+                )
+            )
+
         observations = next_obs
         inboxes = next_inboxes
         timestep += 1
@@ -252,6 +382,19 @@ def run_simulation_episode(
     conflict_frequency = float(total_conflicts) / float(max(1, episode_length))
 
     messages = msg_logger.messages
+    if include_simulation_frames:
+        message_status = {
+            message.message_id: {
+                "delivered": bool(message.delivered),
+                "influenced_decision": bool(message.influenced_decision),
+            }
+            for message in messages
+        }
+        for frame in simulation_frames:
+            for event in frame["communication_events"]:
+                status = message_status.get(event["message_id"])
+                if status is not None:
+                    event.update(status)
     total_messages_attempted = len(messages)
     delivered_msgs = [m for m in messages if m.delivered]
     total_messages_delivered = len(delivered_msgs)
@@ -343,4 +486,5 @@ def run_simulation_episode(
         decision_records=decision_records,
         communication_records=msg_logger.to_event_records(),
         comm_decision_logs=msg_logger.decision_logs,
+        simulation_frames=simulation_frames,
     )
