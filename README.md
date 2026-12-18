@@ -1,4 +1,4 @@
-# Decentralized Multi-Agent AI with Intelligent Selective Communication
+# Decentralized Multi Agent AI with Intelligent Selective Communication
 
 A research-grade decentralized multi-agent framework built on **MPE2 Simple Spread** (`simple_spread_v4`) to investigate:
 
@@ -55,7 +55,7 @@ decentralized-multi-agent-ai/
 │   ├── validate_dataset.py      # Automated schema & integrity validator
 │   └── feature_definitions.md   # Complete data dictionary & metric formulas
 ├── evaluation/
-│   ├── metrics.py               # Episode runner & coordination_efficiency metric
+│   ├── metrics.py               # Episode runner and coordination_efficiency metric
 │   └── visualizations.py        # Multi-panel comparison & Pareto tradeoff plots
 ├── visualization/
 │   ├── dashboard.py             # Local dashboard API, dataset analytics & live runner
